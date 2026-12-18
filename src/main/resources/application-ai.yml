@@ -1,0 +1,29 @@
+agent:
+  llm:
+    # auto: uses openai-compatible client when api-key is configured, otherwise mock rule client
+    # openai: strictly requires api-key (throws LLM_API_KEY_MISSING if blank)
+    # mock: always uses built-in deterministic mock rule client
+    provider: ${LLM_PROVIDER:auto}
+    base-url: ${LLM_BASE_URL:https://api.openai.com/v1}
+    model: ${LLM_MODEL:gpt-4o-mini}
+    api-key: ${LLM_API_KEY:}
+    timeout-seconds: 60
+    max-retries: 1
+    temperature: 0.2
+    max-tokens: 1500
+  loop:
+    max-iterations: 8
+    max-parse-retries: 2
+    max-consecutive-tool-errors: 3
+    max-tool-output-chars: 2000
+  context:
+    max-recent-turns: 6
+    keep-recent-turns-after-compression: 3
+    max-context-chars: 6000
+    compression-trigger-ratio: 0.8
+    max-summary-chars: 1200
+    compression-mode: extractive
+  memory:
+    max-recall-items: 5
+    max-memory-chars: 1000
+    max-entries-per-session: 50
