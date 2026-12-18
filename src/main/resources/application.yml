@@ -8,11 +8,11 @@ server:
 
 spring:
   application:
-    name: shengxing-agent
+    name: mini-agent
   config:
     import: application-ai.yml
 
 logging:
   level:
     root: INFO
-    com.shengxing.agent: DEBUG
+    com.miniagent.agent: DEBUG

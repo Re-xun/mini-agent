@@ -1,6 +1,6 @@
 # AI Prompt 与问题解决记录
 
-本文档记录在开发自研 Agent Runtime（`shengxing-agent`）过程中使用的核心 AI Prompt 设计思路，以及编码、测试与联调中遇到的实际工程问题与解决方案。
+本文档记录在开发自研 Agent Runtime（`mini-agent`）过程中使用的核心 AI Prompt 设计思路，以及编码、测试与联调中遇到的实际工程问题与解决方案。
 
 ---
 

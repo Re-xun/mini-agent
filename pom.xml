@@ -11,10 +11,10 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.shengxing</groupId>
-    <artifactId>shengxing-agent</artifactId>
+    <groupId>com.miniagent</groupId>
+    <artifactId>mini-agent</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <name>shengxing-agent</name>
+    <name>mini-agent</name>
     <description>From-scratch Java Agent Runtime with layered architecture and zero agent framework dependencies</description>
 
     <properties>

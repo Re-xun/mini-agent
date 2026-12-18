@@ -1,4 +1,4 @@
-# Shengxing Agent Runtime（从零自研 Java Agent 运行时）
+# Mini Agent Runtime（从零自研 Java Agent 运行时）
 
 一个完全从零编写、**零 Agent 框架依赖**（不依赖 LangGraph / LangChain4j / Spring AI / OpenHands / OpenClaw / PI）的 Java / Spring Boot Agent Runtime。系统采用清晰自研的 `api -> core -> service -> web` 四层架构，实现了完整的四步 Agent 循环、工具注册与 JSON Schema 校验、多格式输出解析、多窗口独立 Session 管理、Context 有效管理与滚动压缩、Memory 召回与沉淀、异常熔断与全链路 Trace。
 
@@ -7,15 +7,15 @@
 ## 1. 核心特性与架构规范
 
 ### 1.1 零框架自研核心
-- **Core Runtime**：[AgentRuntime.java](src/main/java/com/shengxing/agent/core/runtime/AgentRuntime.java) 自主实现四步循环、`maxIterations` 保护、连续相同工具失败熔断、解析异常自愈重试。
-- **Raw HTTP LLM 接入**：[OpenAiCompatibleLlmClient.java](src/main/java/com/shengxing/agent/core/llm/OpenAiCompatibleLlmClient.java) 直接基于 OkHttp 调用 `/chat/completions`（兼容 OpenAI / DeepSeek / 通义千问 / Moonshot / vLLM），**代码中绝不硬编码任何 API Key**。
-- **零密钥开箱演示模式**：未设置 `LLM_API_KEY` 时，[LlmClientRouter.java](src/main/java/com/shengxing/agent/core/llm/LlmClientRouter.java) 自动切换至内置的 [MockRuleLlmClient.java](src/main/java/com/shengxing/agent/core/llm/MockRuleLlmClient.java)，支持查天气记待办、写周报记待办、纯对话追问、带工具追问与数学计算。
+- **Core Runtime**：[AgentRuntime.java](src/main/java/com/miniagent/agent/core/runtime/AgentRuntime.java) 自主实现四步循环、`maxIterations` 保护、连续相同工具失败熔断、解析异常自愈重试。
+- **Raw HTTP LLM 接入**：[OpenAiCompatibleLlmClient.java](src/main/java/com/miniagent/agent/core/llm/OpenAiCompatibleLlmClient.java) 直接基于 OkHttp 调用 `/chat/completions`（兼容 OpenAI / DeepSeek / 通义千问 / Moonshot / vLLM），**代码中绝不硬编码任何 API Key**。
+- **零密钥开箱演示模式**：未设置 `LLM_API_KEY` 时，[LlmClientRouter.java](src/main/java/com/miniagent/agent/core/llm/LlmClientRouter.java) 自动切换至内置的 [MockRuleLlmClient.java](src/main/java/com/miniagent/agent/core/llm/MockRuleLlmClient.java)，支持查天气记待办、写周报记待办、纯对话追问、带工具追问与数学计算。
 
 ### 1.2 原生工程分层与基础架构设计
 - **包分层**：遵循 `api` -> `core` -> `service` -> `web` 四层职责边界。
-- **统一响应与异常**：采用自研的 `ResVo<T>` / `Status` / `AgentStatusEnum` + `AgentException` + [GlobalExceptionHandler.java](src/main/java/com/shengxing/agent/web/global/GlobalExceptionHandler.java) 统一异常处理体系。
-- **链路追踪**：基于自研的 `MdcUtil` 工具（[MdcUtil.java](src/main/java/com/shengxing/agent/core/mdc/MdcUtil.java)），为每次对话生成 `traceId` 并注入 SLF4J MDC（`[traceId][userId][sessionId]`）。
-- **门面与配置分离**：通过 [AgentFacade.java](src/main/java/com/shengxing/agent/service/AgentFacade.java) 聚合运行时能力；配置拆分 `application.yml` 与 `application-ai.yml`。
+- **统一响应与异常**：采用自研的 `ResVo<T>` / `Status` / `AgentStatusEnum` + `AgentException` + [GlobalExceptionHandler.java](src/main/java/com/miniagent/agent/web/global/GlobalExceptionHandler.java) 统一异常处理体系。
+- **链路追踪**：基于自研的 `MdcUtil` 工具（[MdcUtil.java](src/main/java/com/miniagent/agent/core/mdc/MdcUtil.java)），为每次对话生成 `traceId` 并注入 SLF4J MDC（`[traceId][userId][sessionId]`）。
+- **门面与配置分离**：通过 [AgentFacade.java](src/main/java/com/miniagent/agent/service/AgentFacade.java) 聚合运行时能力；配置拆分 `application.yml` 与 `application-ai.yml`。
 
 ---
 
@@ -104,25 +104,25 @@ flowchart TD
 ```
 
 ### 3.2 工具体系与注册机制
-所有工具实现 [AgentTool.java](src/main/java/com/shengxing/agent/core/tool/AgentTool.java) 并通过 [ToolRegistry.java](src/main/java/com/shengxing/agent/core/tool/ToolRegistry.java) 自动注册，执行前由 [ToolArgumentValidator.java](src/main/java/com/shengxing/agent/core/tool/ToolArgumentValidator.java) 校验必填参数、类型与枚举约束：
+所有工具实现 [AgentTool.java](src/main/java/com/miniagent/agent/core/tool/AgentTool.java) 并通过 [ToolRegistry.java](src/main/java/com/miniagent/agent/core/tool/ToolRegistry.java) 自动注册，执行前由 [ToolArgumentValidator.java](src/main/java/com/miniagent/agent/core/tool/ToolArgumentValidator.java) 校验必填参数、类型与枚举约束：
 
 | 工具名称 | 功能说明 | 状态隔离/实现方式 |
 | :--- | :--- | :--- |
 | `calculator` | 递归下降数学表达式计算（`+ - * / % ^`、`sqrt/abs/round/min/max/pow`） | 无外部脚本引擎依赖，除零与语法安全报错 |
 | `search` | Mock 知识库检索（支持中英文关键词与二元字符切片匹配） | 内置技术/办公语料，支持单测注入自定义语料 |
 | `weather` | Mock 城市天气预报与穿衣/带伞建议（支持今天/明天/后天） | 覆盖常见城市，返回结构化温度/降水/建议 |
-| `todo` | 会话级待办管理（`add` / `list` / `complete` / `delete`） | 由 [TodoStore.java](src/main/java/com/shengxing/agent/service/tool/TodoStore.java) 按 `userId:sessionId` 严格隔离 |
+| `todo` | 会话级待办管理（`add` / `list` / `complete` / `delete`） | 由 [TodoStore.java](src/main/java/com/miniagent/agent/service/tool/TodoStore.java) 按 `userId:sessionId` 严格隔离 |
 | `read_docs` | Mock 内置规范文档读取（`list` / `read`） | 含 `weekly-report-guide`、`system-architecture` 等 |
 
 ### 3.3 多格式输出解析
-[LlmOutputParser.java](src/main/java/com/shengxing/agent/core/parser/LlmOutputParser.java) 按优先级提取思考过程（`thought`）、工具调用（`toolCalls`）与最终答案（`finalAnswer`）：
+[LlmOutputParser.java](src/main/java/com/miniagent/agent/core/parser/LlmOutputParser.java) 按优先级提取思考过程（`thought`）、工具调用（`toolCalls`）与最终答案（`finalAnswer`）：
 1. 原生 `tool_calls` + `reasoning_content`；
 2. Markdown 代码块或裸 JSON（`tool_calls` / `action` + `action_input` / `final_answer`）；
 3. ReAct 文本协议（`Thought:` / `Action:` / `Action Input:` / `Final Answer:`）；
 4. 纯文本（自动抽取并剥离 `<thought>...</thought>` 标签）。
 
 ### 3.4 多窗口 Session 管理与并发隔离
-- [InMemorySessionStore.java](src/main/java/com/shengxing/agent/core/session/InMemorySessionStore.java) 使用复合主键 `userId + ":" + sessionId` 隔离窗口 1（如「查天气记待办」）与窗口 2（如「写周报记待办」）。
+- [InMemorySessionStore.java](src/main/java/com/miniagent/agent/core/session/InMemorySessionStore.java) 使用复合主键 `userId + ":" + sessionId` 隔离窗口 1（如「查天气记待办」）与窗口 2（如「写周报记待办」）。
 - 每个窗口持有独立的 `ReentrantLock`，同一用户同时在两个窗口并发对话互不阻塞，且跨用户访问已有 `sessionId` 会触发 `SESSION_ACCESS_DENIED (200403001)`。
 - 有状态工具 `todo` 与 `TraceStore` 同样使用 `(userId, sessionId)` 双键分区，确保待办、上下文、记忆、Trace 全链路隔离。
 
@@ -131,7 +131,7 @@ flowchart TD
 ## 4. Context 有效管理与 Memory 召回/放置深度说明
 
 ### 4.1 哪些信息塞入 Context？如何取舍？
-[ContextManager.java](src/main/java/com/shengxing/agent/core/context/ContextManager.java) 对不同生命周期的信息做了严格分层取舍：
+[ContextManager.java](src/main/java/com/miniagent/agent/core/context/ContextManager.java) 对不同生命周期的信息做了严格分层取舍：
 
 | 信息类型 | 是否塞入 Context | 取舍原因 |
 | :--- | :--- | :--- |
@@ -144,7 +144,7 @@ flowchart TD
 | **当前轮 Scratchpad（ToolCall & Observation）** | **当前轮内完整塞入** | 在当前 Turn 的 Step 2~4 循环中必须让 LLM 看到完整工具返回值以决定下一步动作。 |
 
 ### 4.2 基础 Context 压缩机制
-由 [ContextCompressor.java](src/main/java/com/shengxing/agent/core/context/ContextCompressor.java) 实现滚动压缩：
+由 [ContextCompressor.java](src/main/java/com/miniagent/agent/core/context/ContextCompressor.java) 实现滚动压缩：
 - **触发条件**：未压缩轮次 `> maxRecentTurns`（默认 6）**或** 估算字符数超过 `maxContextChars * compressionTriggerRatio`（默认 `6000 * 0.8 = 4800`）。
 - **压缩策略**：保留最近 `keepRecentTurnsAfterCompression`（默认 3）轮原样不动，将更早轮次折叠进 `session.compressedSummary`，并与旧摘要滚动合并；超出 `maxSummaryChars`（默认 1200）时保留最新历史片段，防止摘要自身无限膨胀。支持 `extractive`（默认，零耗时确定性摘要）与 `llm` 摘要模式（失败自动回退 `extractive`）。
 
@@ -177,13 +177,13 @@ flowchart TD
 
 ## 5. 测试用例清单
 
-所有测试位于 [src/test/java/com/shengxing/agent](src/test/java/com/shengxing/agent)，覆盖以下核心场景：
-1. [ToolRegistryAndBuiltinToolsTest.java](src/test/java/com/shengxing/agent/ToolRegistryAndBuiltinToolsTest.java)：5 个工具注册、OpenAI JSON Schema 导出、参数类型/枚举/必填校验、除零容错、`todo` 按窗口隔离。
-2. [LlmOutputParserTest.java](src/test/java/com/shengxing/agent/LlmOutputParserTest.java)：原生 `tool_calls`、`reasoning_content`、代码块 JSON、ReAct 协议、`<thought>` 标签剥离、异常格式识别。
-3. [AgentRuntimeLoopTest.java](src/test/java/com/shengxing/agent/AgentRuntimeLoopTest.java)：直接回复、多步工具链、ReAct 兜底循环、最大轮次限制与汇总、未知工具/参数错误/工具抛异常自愈、解析重试恢复、连续失败熔断、LLM 异常包装与 Trace 完整性。
-4. [SessionAndFollowUpTest.java](src/test/java/com/shengxing/agent/SessionAndFollowUpTest.java)：用户 A 窗口 1（查天气记待办）与窗口 2（写周报记待办）完全隔离、纯对话追问、带工具追问、双窗口并发执行、跨用户越权拒绝。
-5. [ContextCompressionAndMemoryTest.java](src/test/java/com/shengxing/agent/ContextCompressionAndMemoryTest.java)：工具摘要保留与过期 `thought` 剔除、滚动压缩触发与字数上限、Pre-Turn Memory 召回时机与 Prompt 放置位置、Post-Turn 提取与去重 Upsert。
-6. [AgentRestApiIntegrationTest.java](src/test/java/com/shengxing/agent/AgentRestApiIntegrationTest.java)：Spring Boot + MockMvc 端到端验证 `/health`、`/tools`、`/sessions`、`/chat`、`/traces` 及统一错误响应码。
+所有测试位于 [src/test/java/com/miniagent/agent](src/test/java/com/miniagent/agent)，覆盖以下核心场景：
+1. [ToolRegistryAndBuiltinToolsTest.java](src/test/java/com/miniagent/agent/ToolRegistryAndBuiltinToolsTest.java)：5 个工具注册、OpenAI JSON Schema 导出、参数类型/枚举/必填校验、除零容错、`todo` 按窗口隔离。
+2. [LlmOutputParserTest.java](src/test/java/com/miniagent/agent/LlmOutputParserTest.java)：原生 `tool_calls`、`reasoning_content`、代码块 JSON、ReAct 协议、`<thought>` 标签剥离、异常格式识别。
+3. [AgentRuntimeLoopTest.java](src/test/java/com/miniagent/agent/AgentRuntimeLoopTest.java)：直接回复、多步工具链、ReAct 兜底循环、最大轮次限制与汇总、未知工具/参数错误/工具抛异常自愈、解析重试恢复、连续失败熔断、LLM 异常包装与 Trace 完整性。
+4. [SessionAndFollowUpTest.java](src/test/java/com/miniagent/agent/SessionAndFollowUpTest.java)：用户 A 窗口 1（查天气记待办）与窗口 2（写周报记待办）完全隔离、纯对话追问、带工具追问、双窗口并发执行、跨用户越权拒绝。
+5. [ContextCompressionAndMemoryTest.java](src/test/java/com/miniagent/agent/ContextCompressionAndMemoryTest.java)：工具摘要保留与过期 `thought` 剔除、滚动压缩触发与字数上限、Pre-Turn Memory 召回时机与 Prompt 放置位置、Post-Turn 提取与去重 Upsert。
+6. [AgentRestApiIntegrationTest.java](src/test/java/com/miniagent/agent/AgentRestApiIntegrationTest.java)：Spring Boot + MockMvc 端到端验证 `/health`、`/tools`、`/sessions`、`/chat`、`/traces` 及统一错误响应码。
 
 ---
 

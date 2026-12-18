@@ -79,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="brand-name">Shengxing Agent</span>
+          <span className="brand-name">Mini Agent</span>
         </div>
       </div>
 
