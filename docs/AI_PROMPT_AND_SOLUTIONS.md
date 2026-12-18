@@ -44,7 +44,7 @@
 ### 4. 开发辅助 Prompt（架构设计与测试构建）
 在辅助生成与重构阶段使用的核心工程约束 Prompt 包括：
 1. **零框架约束**：严格禁止引入 LangGraph / LangChain4j / Spring AI / OpenHands / OpenClaw / PI，所有 Loop、Parser、Registry、Memory、Compression 均以纯 Java 代码实现；
-2. **参考 PaiCoding 分层**：参照 `paicoding` 的 `api/core/service/web` 分层、`ResVo`/`Status`/`StatusEnum` 响应结构、`MdcUtil` 全链路 `traceId` 以及 `OkHttp` 原生 HTTP 集成；
+2. **原生四层架构设计**：自行划分 `api/core/service/web` 四层职责边界，统一 `ResVo`/`Status`/`AgentStatusEnum` 响应体、`MdcUtil` 全链路 `traceId` 以及 `OkHttp` 原生 HTTP 集成；
 3. **测试隔离要求**：构造可编程 `ScriptedLlmClient` 记录每次发往大模型的完整 `LlmRequest`，以白盒断言验证 `thought` 剔除、Memory 放置顺序、滚动压缩触发与双窗口并发隔离。
 
 ---

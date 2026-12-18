@@ -65,6 +65,23 @@ public class TodoStore {
         return null;
     }
 
+    public TodoItem toggleComplete(String userId, String sessionId, String todoId) {
+        List<TodoItem> list = store.get(compositeKey(userId, sessionId));
+        if (list == null) {
+            return null;
+        }
+        synchronized (list) {
+            for (TodoItem item : list) {
+                if (item.getId().equalsIgnoreCase(todoId)) {
+                    item.setCompleted(!item.isCompleted());
+                    item.setUpdatedAt(System.currentTimeMillis());
+                    return item;
+                }
+            }
+        }
+        return null;
+    }
+
     public boolean delete(String userId, String sessionId, String todoId) {
         List<TodoItem> list = store.get(compositeKey(userId, sessionId));
         if (list == null) {

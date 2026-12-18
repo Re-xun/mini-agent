@@ -26,7 +26,7 @@ public class SearchTool implements AgentTool {
 
     private static final ToolDefinition DEFINITION = ToolDefinition.builder()
             .name("search")
-            .description("检索内置知识库（支持技术架构、PaiCoding、Agent 运行时设计、周报写作、出差指南等关键词检索）。")
+            .description("检索内置知识库（支持技术架构、Agent 运行时设计、周报写作、出差指南等关键词检索）。")
             .parameters(ToolParameterSchema.builder()
                     .type("object")
                     .properties(new LinkedHashMap<>(Map.of(
@@ -48,10 +48,10 @@ public class SearchTool implements AgentTool {
 
     public SearchTool() {
         this.corpus = List.of(
-                new SearchDoc("kb-1", "PaiCoding 技术派分层架构",
-                        "PaiCoding 采用 api -> core -> service -> web 四层架构，使用 ResVo<T>/Status/StatusEnum 统一响应，" +
-                                "MdcUtil 维护 traceId，DeepSeekIntegration 通过 OkHttp 直接发起 HTTP 请求。",
-                        List.of("paicoding", "架构", "resvo", "spring", "java")),
+                new SearchDoc("kb-1", "自研 Agent 四层架构设计",
+                        "系统原生采用 api -> core -> service -> web 四层架构，使用 ResVo<T>/Status/AgentStatusEnum 统一响应，" +
+                                "MdcUtil 维护全链路 traceId，通过 OkHttp 直接发起 OpenAI 兼容 HTTP 请求。",
+                        List.of("架构", "四层架构", "resvo", "spring", "java", "agent")),
                 new SearchDoc("kb-2", "Agent Runtime 四步核心循环",
                         "Agent Loop 由接收输入 -> 判断直接回复或工具调用 -> 校验并执行工具 -> 判断继续循环或返回最终结果组成，" +
                                 "并通过 maxIterations 与重复失败熔断防止死循环。",

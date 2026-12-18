@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.io.Serializable;
 
 /**
- * Standard response status metadata (aligned with PaiCoding Status).
+ * Standard response status metadata.
  */
 @Data
 @NoArgsConstructor

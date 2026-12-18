@@ -1,20 +1,20 @@
 # Shengxing Agent Runtime（从零自研 Java Agent 运行时）
 
-一个完全从零编写、**零 Agent 框架依赖**（不依赖 LangGraph / LangChain4j / Spring AI / OpenHands / OpenClaw / PI）的 Java / Spring Boot Agent Runtime。项目参考了 `paicoding`（技术派）的工程分层与接口规范，实现了完整的四步 Agent 循环、工具注册与 JSON Schema 校验、多格式输出解析、多窗口独立 Session 管理、Context 有效管理与滚动压缩、Memory 召回与沉淀、异常熔断与全链路 Trace。
+一个完全从零编写、**零 Agent 框架依赖**（不依赖 LangGraph / LangChain4j / Spring AI / OpenHands / OpenClaw / PI）的 Java / Spring Boot Agent Runtime。系统采用清晰自研的 `api -> core -> service -> web` 四层架构，实现了完整的四步 Agent 循环、工具注册与 JSON Schema 校验、多格式输出解析、多窗口独立 Session 管理、Context 有效管理与滚动压缩、Memory 召回与沉淀、异常熔断与全链路 Trace。
 
 ---
 
-## 1. 核心特性与参考规范
+## 1. 核心特性与架构规范
 
 ### 1.1 零框架自研核心
 - **Core Runtime**：[AgentRuntime.java](src/main/java/com/shengxing/agent/core/runtime/AgentRuntime.java) 自主实现四步循环、`maxIterations` 保护、连续相同工具失败熔断、解析异常自愈重试。
 - **Raw HTTP LLM 接入**：[OpenAiCompatibleLlmClient.java](src/main/java/com/shengxing/agent/core/llm/OpenAiCompatibleLlmClient.java) 直接基于 OkHttp 调用 `/chat/completions`（兼容 OpenAI / DeepSeek / 通义千问 / Moonshot / vLLM），**代码中绝不硬编码任何 API Key**。
 - **零密钥开箱演示模式**：未设置 `LLM_API_KEY` 时，[LlmClientRouter.java](src/main/java/com/shengxing/agent/core/llm/LlmClientRouter.java) 自动切换至内置的 [MockRuleLlmClient.java](src/main/java/com/shengxing/agent/core/llm/MockRuleLlmClient.java)，支持查天气记待办、写周报记待办、纯对话追问、带工具追问与数学计算。
 
-### 1.2 参考 PaiCoding（技术派）的工程设计
+### 1.2 原生工程分层与基础架构设计
 - **包分层**：遵循 `api` -> `core` -> `service` -> `web` 四层职责边界。
-- **统一响应与异常**：沿用 `ResVo<T>` / `Status` / `AgentStatusEnum` + `AgentException` + [GlobalExceptionHandler.java](src/main/java/com/shengxing/agent/web/global/GlobalExceptionHandler.java) 统一异常处理体系。
-- **链路追踪**：沿用 `MdcUtil` 模式（[MdcUtil.java](src/main/java/com/shengxing/agent/core/mdc/MdcUtil.java)），为每次对话生成 `traceId` 并注入 SLF4J MDC（`[traceId][userId][sessionId]`）。
+- **统一响应与异常**：采用自研的 `ResVo<T>` / `Status` / `AgentStatusEnum` + `AgentException` + [GlobalExceptionHandler.java](src/main/java/com/shengxing/agent/web/global/GlobalExceptionHandler.java) 统一异常处理体系。
+- **链路追踪**：基于自研的 `MdcUtil` 工具（[MdcUtil.java](src/main/java/com/shengxing/agent/core/mdc/MdcUtil.java)），为每次对话生成 `traceId` 并注入 SLF4J MDC（`[traceId][userId][sessionId]`）。
 - **门面与配置分离**：通过 [AgentFacade.java](src/main/java/com/shengxing/agent/service/AgentFacade.java) 聚合运行时能力；配置拆分 `application.yml` 与 `application-ai.yml`。
 
 ---
@@ -24,6 +24,7 @@
 ### 2.1 环境要求
 - JDK 17+（已在 JDK 21.0.7 验证）
 - Maven 3.8+
+- Node.js 18+ 与 npm（可选，仅启动/构建独立 `frontend/` 前端工程时需要）
 
 ### 2.2 运行全量测试（无需任何 API Key）
 ```bash
@@ -46,14 +47,39 @@ $env:LLM_API_KEY="your-real-api-key"
 mvn spring-boot:run
 ```
 
-启动后访问内置多窗口控制台：`http://localhost:8080/`
+启动后访问内置 Web 工作台：`http://localhost:8088/`
 
-### 2.4 核心 REST API 示例
+Web 工作台支持：
+- **多用户与多窗口隔离管理**：左侧栏一键切换 `userA` / `userB`、新建/重命名/删除独立会话窗口；
+- **对话交互与示例预设**：中间对话区支持 `Enter` 发送、内置多步工具链/追问场景预设与每轮 Trace 快捷跳转；
+- **五合一运行时检查器**：右侧面板提供 `Trace 链路`（支持按历史轮次切换）、`Context`（字符预算条与「立即压缩」）、`Memory`（高亮本轮召回条目）、`Todos`（可交互勾选/删除且按窗口隔离）与 `Tools`（参数 Schema 查看）；
+- **主题与运行时设置**：原生 `<dialog>` 设置弹窗支持「跟随系统 / 浅色 / 深色」三态切换及内存级临时 LLM 参数热更新（绝不落盘或回显密钥）。
+
+### 2.4 独立前端工作台（`frontend/`）
+项目以 Java Agent Runtime 后端为核心，除内置于 `src/main/resources/static/` 的单 Jar 静态兜底工作台外，另在 `frontend/` 下提供轻量、前后端分离的 React + Vite + TypeScript 工作台工程（`vite.config.ts` 已将 `/api` 反向代理至 `http://localhost:8088`）。
+
+在确保后端已启动（默认 `8088` 端口）后，运行独立前端开发服务器：
+```bash
+cd frontend
+npm install
+npm run dev
+```
+启动后访问 `http://localhost:5173/`。
+
+执行 TypeScript 类型检查与 Vite 生产构建：
+```bash
+cd frontend
+npm run build
+```
+
+### 2.5 核心 REST API 示例
 - 健康检查：`GET /api/agent/health`
+- 运行时配置查询/更新：`GET /api/agent/config` · `POST /api/agent/config/runtime`
 - 工具列表（含 Schema）：`GET /api/agent/tools`
 - 创建独立窗口：`POST /api/agent/sessions` `{"userId":"userA","sessionId":"window-1","title":"查天气记待办"}`
 - 发起对话：`POST /api/agent/chat` `{"userId":"userA","sessionId":"window-1","message":"查一下北京明天天气，并帮我记一个带伞待办"}`
 - 查看会话详情（含历史、压缩摘要、Memory、窗口待办）：`GET /api/agent/sessions/window-1?userId=userA`
+- 手动触发压缩 / 待办状态切换：`POST /api/agent/sessions/window-1/compress?userId=userA` · `POST /api/agent/sessions/window-1/todos/T1/toggle?userId=userA`
 - 查看执行 Trace：`GET /api/agent/traces/{traceId}`
 
 ---
@@ -86,7 +112,7 @@ flowchart TD
 | `search` | Mock 知识库检索（支持中英文关键词与二元字符切片匹配） | 内置技术/办公语料，支持单测注入自定义语料 |
 | `weather` | Mock 城市天气预报与穿衣/带伞建议（支持今天/明天/后天） | 覆盖常见城市，返回结构化温度/降水/建议 |
 | `todo` | 会话级待办管理（`add` / `list` / `complete` / `delete`） | 由 [TodoStore.java](src/main/java/com/shengxing/agent/service/tool/TodoStore.java) 按 `userId:sessionId` 严格隔离 |
-| `read_docs` | Mock 内置规范文档读取（`list` / `read`） | 含 `weekly-report-guide`、`paicoding-architecture` 等 |
+| `read_docs` | Mock 内置规范文档读取（`list` / `read`） | 含 `weekly-report-guide`、`system-architecture` 等 |
 
 ### 3.3 多格式输出解析
 [LlmOutputParser.java](src/main/java/com/shengxing/agent/core/parser/LlmOutputParser.java) 按优先级提取思考过程（`thought`）、工具调用（`toolCalls`）与最终答案（`finalAnswer`）：

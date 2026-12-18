@@ -3,7 +3,7 @@ package com.shengxing.agent.api.model.enums;
 import lombok.Getter;
 
 /**
- * Unified business status codes modeled after PaiCoding's StatusEnum.
+ * Unified business status codes for the Agent Runtime.
  */
 @Getter
 public enum AgentStatusEnum {

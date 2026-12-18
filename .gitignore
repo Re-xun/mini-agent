@@ -8,3 +8,5 @@ src/main/resources/application-local.yml
 logs/
 *.log
 .DS_Store
+frontend/node_modules/
+frontend/dist/

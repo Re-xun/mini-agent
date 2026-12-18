@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import java.io.Serializable;
 
 /**
- * Generic REST response envelope (aligned with PaiCoding ResVo).
+ * Generic REST response envelope.
  */
 @Data
 @NoArgsConstructor

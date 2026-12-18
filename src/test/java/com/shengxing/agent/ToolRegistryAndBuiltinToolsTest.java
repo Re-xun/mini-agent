@@ -90,9 +90,9 @@ class ToolRegistryAndBuiltinToolsTest {
 
     @Test
     void shouldSearchKnowledgeBaseAndReadDocsAndLookupWeather() {
-        ToolResult searchRes = registry.validateAndExecute("search", Map.of("query", "PaiCoding 架构", "topK", 2), win1Ctx);
+        ToolResult searchRes = registry.validateAndExecute("search", Map.of("query", "Agent 四层架构", "topK", 2), win1Ctx);
         assertThat(searchRes.isSuccess()).isTrue();
-        assertThat(searchRes.getOutput()).contains("PaiCoding");
+        assertThat(searchRes.getOutput()).contains("四层架构");
 
         ToolResult docRes = registry.validateAndExecute("read_docs", Map.of("action", "read", "docId", "weekly-report-guide"), win2Ctx);
         assertThat(docRes.isSuccess()).isTrue();

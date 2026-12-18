@@ -4,13 +4,19 @@ import com.shengxing.agent.api.exception.AgentException;
 import com.shengxing.agent.api.model.enums.AgentStatusEnum;
 import com.shengxing.agent.api.model.vo.SessionDetailVo;
 import com.shengxing.agent.api.model.vo.SessionSummaryVo;
+import com.shengxing.agent.core.context.ContextCompressor;
+import com.shengxing.agent.core.llm.LlmClient;
+import com.shengxing.agent.core.llm.LlmClientRouter;
 import com.shengxing.agent.core.session.AgentSession;
 import com.shengxing.agent.core.session.SessionStore;
 import com.shengxing.agent.core.trace.TraceStore;
+import com.shengxing.agent.service.tool.TodoItem;
 import com.shengxing.agent.service.tool.TodoStore;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 /**
@@ -22,11 +28,24 @@ public class SessionService {
     private final SessionStore sessionStore;
     private final TodoStore todoStore;
     private final TraceStore traceStore;
+    private final ContextCompressor contextCompressor;
+    private final LlmClientRouter llmClientRouter;
 
     public SessionService(SessionStore sessionStore, TodoStore todoStore, TraceStore traceStore) {
+        this(sessionStore, todoStore, traceStore, null, null);
+    }
+
+    @Autowired
+    public SessionService(SessionStore sessionStore,
+                          TodoStore todoStore,
+                          TraceStore traceStore,
+                          ContextCompressor contextCompressor,
+                          LlmClientRouter llmClientRouter) {
         this.sessionStore = sessionStore;
         this.todoStore = todoStore;
         this.traceStore = traceStore;
+        this.contextCompressor = contextCompressor;
+        this.llmClientRouter = llmClientRouter;
     }
 
     public SessionSummaryVo createSession(String userId, String sessionId, String title) {
@@ -78,6 +97,45 @@ public class SessionService {
         todoStore.clearSession(session.getUserId(), session.getSessionId());
         traceStore.deleteBySession(session.getUserId(), session.getSessionId());
         return sessionStore.delete(session.getUserId(), session.getSessionId());
+    }
+
+    public TodoItem toggleTodo(String userId, String sessionId, String todoId) {
+        AgentSession session = requireOwnedSession(userId, sessionId);
+        String tid = requireNonBlank(todoId, "todoId");
+        TodoItem updated = todoStore.toggleComplete(session.getUserId(), session.getSessionId(), tid);
+        if (updated == null) {
+            throw new AgentException(AgentStatusEnum.ILLEGAL_ARGUMENTS, "当前会话中未找到待办 " + tid);
+        }
+        return updated;
+    }
+
+    public boolean deleteTodo(String userId, String sessionId, String todoId) {
+        AgentSession session = requireOwnedSession(userId, sessionId);
+        String tid = requireNonBlank(todoId, "todoId");
+        boolean deleted = todoStore.delete(session.getUserId(), session.getSessionId(), tid);
+        if (!deleted) {
+            throw new AgentException(AgentStatusEnum.ILLEGAL_ARGUMENTS, "当前会话中未找到待办 " + tid);
+        }
+        return true;
+    }
+
+    public SessionDetailVo compressSessionNow(String userId, String sessionId) {
+        AgentSession session = requireOwnedSession(userId, sessionId);
+        if (contextCompressor != null) {
+            ReentrantLock lock = sessionStore.lockFor(session.getUserId(), session.getSessionId());
+            lock.lock();
+            try {
+                LlmClient client = llmClientRouter != null ? llmClientRouter.activeClient() : null;
+                boolean compressed = contextCompressor.forceCompress(session, client);
+                if (compressed) {
+                    session.setUpdatedAt(System.currentTimeMillis());
+                    sessionStore.save(session);
+                }
+            } finally {
+                lock.unlock();
+            }
+        }
+        return getSessionDetail(session.getUserId(), session.getSessionId());
     }
 
     private AgentSession requireOwnedSession(String userId, String sessionId) {

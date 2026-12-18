@@ -3,454 +3,283 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shengxing Agent Runtime - 多窗口会话控制台</title>
-    <style>
-        :root {
-            --bg: #0f172a;
-            --panel: #1e293b;
-            --panel-alt: #0b1324;
-            --border: #334155;
-            --text: #e2e8f0;
-            --muted: #94a3b8;
-            --accent: #38bdf8;
-            --accent-hover: #0ea5e9;
-            --success: #34d399;
-            --warn: #fbbf24;
-            --error: #f87171;
+    <meta name="color-scheme" content="light dark">
+    <script>
+        try {
+            const savedScheme = localStorage.getItem("color-scheme");
+            if (savedScheme === "light" || savedScheme === "dark") {
+                document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+            }
+        } catch (e) {
+            // Ignore storage restrictions
         }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-        header {
-            padding: 12px 20px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--panel-alt);
-        }
-        header h1 { margin: 0; font-size: 16px; font-weight: 600; }
-        .badge {
-            font-size: 12px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(56, 189, 248, 0.15);
-            color: var(--accent);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-        }
-        .layout {
-            flex: 1;
-            display: grid;
-            grid-template-columns: 260px 1fr 380px;
-            min-height: 0;
-        }
-        .sidebar, .inspector {
-            background: var(--panel);
-            border-right: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-        }
-        .inspector { border-right: none; border-left: 1px solid var(--border); }
-        .section-title {
-            padding: 12px 14px;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--muted);
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .user-bar {
-            padding: 10px 14px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            gap: 8px;
-        }
-        input, button {
-            font-family: inherit;
-            font-size: 13px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            background: var(--panel-alt);
-            color: var(--text);
-            padding: 7px 10px;
-        }
-        button {
-            cursor: pointer;
-            background: var(--accent);
-            color: #082f49;
-            font-weight: 600;
-            border: none;
-        }
-        button:hover { background: var(--accent-hover); }
-        button.secondary {
-            background: var(--panel-alt);
-            color: var(--text);
-            border: 1px solid var(--border);
-        }
-        .session-list {
-            flex: 1;
-            overflow-y: auto;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .session-item {
-            padding: 10px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: var(--panel-alt);
-            cursor: pointer;
-        }
-        .session-item.active {
-            border-color: var(--accent);
-            background: rgba(56, 189, 248, 0.1);
-        }
-        .session-item .title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-        .session-item .meta { font-size: 11px; color: var(--muted); }
-        .chat-pane {
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-        }
-        .messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-        .msg {
-            max-width: 85%;
-            padding: 10px 14px;
-            border-radius: 10px;
-            line-height: 1.55;
-            white-space: pre-wrap;
-            font-size: 14px;
-        }
-        .msg.user {
-            align-self: flex-end;
-            background: #0284c7;
-            color: #f8fafc;
-        }
-        .msg.assistant {
-            align-self: flex-start;
-            background: var(--panel);
-            border: 1px solid var(--border);
-        }
-        .msg .digest {
-            font-size: 11px;
-            color: var(--accent);
-            margin-bottom: 6px;
-            border-bottom: 1px dashed var(--border);
-            padding-bottom: 4px;
-        }
-        .quick-prompts {
-            padding: 8px 16px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .quick-prompts button {
-            font-size: 12px;
-            padding: 4px 9px;
-        }
-        .composer {
-            padding: 12px 16px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            gap: 10px;
-            background: var(--panel-alt);
-        }
-        .composer input { flex: 1; padding: 10px 12px; }
-        .inspector-body {
-            flex: 1;
-            overflow-y: auto;
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        .card {
-            background: var(--panel-alt);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 10px 12px;
-            font-size: 12px;
-        }
-        .card h3 {
-            margin: 0 0 8px 0;
-            font-size: 12px;
-            color: var(--accent);
-        }
-        .trace-step {
-            border-left: 2px solid var(--accent);
-            padding-left: 8px;
-            margin-bottom: 8px;
-            font-size: 12px;
-        }
-        .trace-step.error { border-color: var(--error); }
-        pre {
-            margin: 4px 0 0 0;
-            white-space: pre-wrap;
-            word-break: break-word;
-            color: var(--muted);
-            font-size: 11px;
-        }
-    </style>
+    </script>
+    <title>Shengxing Agent · 自研智能体工作台</title>
+    <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-<header>
-    <h1>Shengxing Agent Runtime（自研无框架版）</h1>
-    <span class="badge" id="healthBadge">连接检测中...</span>
+<header class="app-header">
+    <div class="header-left">
+        <button type="button" class="btn-icon mobile-only" id="openSessionsDrawerBtn" aria-label="打开会话窗口列表">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h10"/>
+            </svg>
+            <span>会话</span>
+        </button>
+        <div class="brand-lockup">
+            <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M8 15l4-7 4 7M9.5 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="brand-name">Shengxing Agent</span>
+        </div>
+    </div>
+
+    <div class="header-right">
+        <span class="runtime-status" id="runtimeStatusText">正在连接运行时...</span>
+        <button type="button" class="btn-secondary" id="openSettingsBtn">设置</button>
+        <button type="button" class="btn-icon mobile-only" id="openInspectorDrawerBtn" aria-label="打开运行时检查器">
+            <span>检查器</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 3v18M3 12h18"/>
+            </svg>
+        </button>
+    </div>
 </header>
 
-<div class="layout">
-    <aside class="sidebar">
-        <div class="section-title">
-            <span>多窗口 Session 管理</span>
-            <button class="secondary" onclick="createNewWindow()">+ 新窗口</button>
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
+<div class="workbench">
+    <!-- Left Pane: Multi-user & Multi-window Sessions -->
+    <aside class="sidebar" id="sessionsPane" aria-label="多窗口会话管理">
+        <div class="pane-header">
+            <h2>会话窗口</h2>
+            <button type="button" class="btn-secondary btn-sm" id="newSessionBtn">+ 新建</button>
         </div>
-        <div class="user-bar">
-            <input id="userIdInput" value="userA" placeholder="User ID" style="flex:1"/>
-            <button class="secondary" onclick="initUserWindows()">切换</button>
+
+        <form class="user-switcher" id="userSwitchForm">
+            <label for="userIdInput" class="sr-only">当前用户 ID</label>
+            <input type="text" id="userIdInput" value="userA" placeholder="输入用户 ID" autocomplete="off">
+            <button type="submit" class="btn-secondary btn-sm">切换</button>
+        </form>
+
+        <div class="user-presets" role="group" aria-label="快捷切换测试用户">
+            <button type="button" class="preset-link" data-user="userA">userA</button>
+            <button type="button" class="preset-link" data-user="userB">userB</button>
         </div>
-        <div class="session-list" id="sessionList"></div>
+
+        <ul class="session-list" id="sessionList" aria-label="用户会话列表"></ul>
     </aside>
 
-    <main class="chat-pane">
-        <div class="section-title">
-            <span id="activeWindowTitle">未选择窗口</span>
-            <span id="activeSessionId" style="font-family:monospace"></span>
+    <!-- Center Pane: Active Conversation Stage -->
+    <main class="workspace">
+        <div class="workspace-bar">
+            <div class="workspace-title-group">
+                <h1 class="workspace-title" id="activeWindowTitle">加载中...</h1>
+                <span class="workspace-meta" id="activeSessionMeta">userA / window-1</span>
+            </div>
+
+            <div class="workspace-controls">
+                <label for="scenarioSelect" class="sr-only">选择示例场景</label>
+                <select id="scenarioSelect" class="scenario-select" aria-label="示例场景快捷填充">
+                    <option value="">示例场景预设...</option>
+                    <option value="查一下北京明天天气，并帮我记一个带伞待办">窗口1: 查北京明天天气并记待办</option>
+                    <option value="刚说的温度是多少？适合穿什么？">纯对话追问: 追问温度与穿衣建议</option>
+                    <option value="再帮我算下买2把39.5元的伞多少钱，并列出待办">带工具追问: 算总价并列待办</option>
+                    <option value="帮我读取周报规范文档，并记一个周五前提交周报的待办">窗口2: 读周报规范并记待办</option>
+                    <option value="计算 (125 + 75) * 3 / 4 + sqrt(16)">工具测试: 数学表达式计算</option>
+                    <option value="搜索 自研 Agent 四层架构设计">工具测试: 检索 Agent 四层架构</option>
+                </select>
+            </div>
         </div>
-        <div class="messages" id="messages"></div>
-        <div class="quick-prompts">
-            <button class="secondary" onclick="fillAndSend('查一下北京明天天气，并帮我记一个带伞待办')">窗口1示例：查天气记待办</button>
-            <button class="secondary" onclick="fillAndSend('刚说的温度是多少？适合穿什么？')">纯对话追问</button>
-            <button class="secondary" onclick="fillAndSend('再算下买2把39.5元的伞多少钱，并列出待办')">带工具追问</button>
-            <button class="secondary" onclick="fillAndSend('帮我读取周报规范文档，并记一个周五前提交周报的待办')">窗口2示例：写周报记待办</button>
-        </div>
-        <div class="composer">
-            <input id="messageInput" placeholder="输入消息，回车发送..." onkeydown="if(event.key==='Enter') sendMessage()"/>
-            <button onclick="sendMessage()">发送</button>
-        </div>
+
+        <div class="chat-stream" id="chatStream" aria-live="polite"></div>
+
+        <form class="composer" id="chatForm">
+            <label for="messageInput" class="sr-only">输入对话消息</label>
+            <textarea id="messageInput" rows="2" placeholder="输入消息，Enter 发送，Shift+Enter 换行..." required></textarea>
+            <button type="submit" class="btn-primary" id="sendBtn">发送</button>
+        </form>
     </main>
 
-    <aside class="inspector">
-        <div class="section-title">
-            <span>Runtime Trace & Context / Memory</span>
+    <!-- Right Pane: Runtime Inspector (Trace, Context, Memory, Todos, Tools) -->
+    <aside class="inspector" id="inspectorPane" aria-label="运行时检查器">
+        <div class="tablist" role="tablist" aria-label="运行时检查面板">
+            <button type="button" role="tab" id="tab-trace" aria-selected="true">Trace 链路</button>
+            <button type="button" role="tab" id="tab-context" aria-selected="false">Context</button>
+            <button type="button" role="tab" id="tab-memory" aria-selected="false">Memory</button>
+            <button type="button" role="tab" id="tab-todos" aria-selected="false">Todos</button>
+            <button type="button" role="tab" id="tab-tools" aria-selected="false">Tools</button>
         </div>
-        <div class="inspector-body">
-            <div class="card">
-                <h3>当前窗口待办（Session TodoStore）</h3>
-                <div id="todoList">暂无待办</div>
-            </div>
-            <div class="card">
-                <h3>上下文与压缩状态（ContextStats）</h3>
-                <pre id="contextStats">等待对话...</pre>
-            </div>
-            <div class="card">
-                <h3>会话记忆（MemoryManager）</h3>
-                <pre id="memoryList">暂无记忆</pre>
-            </div>
-            <div class="card">
-                <h3>最近一次执行链路（AgentTrace）</h3>
-                <div id="traceView">暂无执行记录</div>
-            </div>
+
+        <div class="tabpanels">
+            <section role="tabpanel" id="panel-trace" aria-labelledby="tab-trace" tabindex="0">
+                <div class="panel-body">
+                    <div class="panel-toolbar">
+                        <label for="traceHistorySelect" class="toolbar-label">轮次记录</label>
+                        <select id="traceHistorySelect" class="compact-select" aria-label="选择历史轮次 Trace"></select>
+                    </div>
+                    <div id="traceContent" class="panel-stack"></div>
+                </div>
+            </section>
+
+            <section role="tabpanel" id="panel-context" aria-labelledby="tab-context" hidden="until-found">
+                <div class="panel-body">
+                    <div class="panel-toolbar">
+                        <span class="toolbar-label">上下文窗口预算与压缩</span>
+                        <button type="button" class="btn-secondary btn-sm" id="compressNowBtn">立即压缩</button>
+                    </div>
+                    <div id="contextContent" class="panel-stack"></div>
+                </div>
+            </section>
+
+            <section role="tabpanel" id="panel-memory" aria-labelledby="tab-memory" hidden="until-found">
+                <div class="panel-body">
+                    <div class="panel-toolbar">
+                        <span class="toolbar-label">会话记忆沉淀与召回</span>
+                    </div>
+                    <div id="memoryContent" class="panel-stack"></div>
+                </div>
+            </section>
+
+            <section role="tabpanel" id="panel-todos" aria-labelledby="tab-todos" hidden="until-found">
+                <div class="panel-body">
+                    <div class="panel-toolbar">
+                        <span class="toolbar-label">当前窗口专属待办</span>
+                    </div>
+                    <div id="todosContent" class="panel-stack"></div>
+                </div>
+            </section>
+
+            <section role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" hidden="until-found">
+                <div class="panel-body">
+                    <div class="panel-toolbar">
+                        <span class="toolbar-label">已注册工具与 Schema</span>
+                    </div>
+                    <div id="toolsContent" class="panel-stack"></div>
+                </div>
+            </section>
         </div>
     </aside>
 </div>
 
-<script>
-    let currentUserId = 'userA';
-    let currentSessionId = 'window-1';
+<!-- Native Dialog: Create New Window -->
+<dialog id="createSessionDialog" closedby="any" aria-labelledby="createDialogTitle">
+    <form method="dialog" class="dialog-form" id="createSessionForm">
+        <h1 id="createDialogTitle">新建独立对话窗口</h1>
+        <div class="field">
+            <label for="newSessionTitleInput">窗口标题</label>
+            <input type="text" id="newSessionTitleInput" placeholder="例如：出差行程规划" required autofocus>
+        </div>
+        <div class="field">
+            <label for="newSessionIdInput">自定义窗口 ID（可选）</label>
+            <input type="text" id="newSessionIdInput" placeholder="留空将自动生成 win-xxxx">
+        </div>
+        <div class="dialog-actions">
+            <button type="button" class="btn-secondary" data-dialog-cancel>取消</button>
+            <button type="submit" class="btn-primary">创建窗口</button>
+        </div>
+    </form>
+</dialog>
 
-    async function api(url, options = {}) {
-        const res = await fetch(url, {
-            headers: {'Content-Type': 'application/json'},
-            ...options
-        });
-        const json = await res.json();
-        if (!json.status || json.status.code !== 0) {
-            throw new Error(json.status ? json.status.msg : '请求失败');
-        }
-        return json.result;
-    }
+<!-- Native Dialog: Rename Window -->
+<dialog id="renameSessionDialog" closedby="any" aria-labelledby="renameDialogTitle">
+    <form method="dialog" class="dialog-form" id="renameSessionForm">
+        <h1 id="renameDialogTitle">重命名窗口</h1>
+        <div class="field">
+            <label for="renameTitleInput">新窗口标题</label>
+            <input type="text" id="renameTitleInput" required autofocus>
+        </div>
+        <div class="dialog-actions">
+            <button type="button" class="btn-secondary" data-dialog-cancel>取消</button>
+            <button type="submit" class="btn-primary">保存</button>
+        </div>
+    </form>
+</dialog>
 
-    async function loadHealth() {
-        try {
-            const h = await api('/api/agent/health');
-            document.getElementById('healthBadge').textContent = `状态: ${h.status} | 模式: ${h.llmMode} | 工具数: ${h.registeredToolCount}`;
-        } catch (e) {
-            document.getElementById('healthBadge').textContent = '连接失败';
-        }
-    }
+<!-- Native Dialog: Confirm Delete Window -->
+<dialog id="deleteSessionDialog" closedby="any" aria-labelledby="deleteDialogTitle">
+    <form method="dialog" class="dialog-form" id="deleteSessionForm">
+        <h1 id="deleteDialogTitle">删除对话窗口？</h1>
+        <p class="dialog-desc" id="deleteDialogDesc">将清空该窗口的对话历史、待办事项、记忆和 Trace 记录，其他窗口不受影响。</p>
+        <div class="dialog-actions">
+            <button type="button" class="btn-secondary" data-dialog-cancel autofocus>保留窗口</button>
+            <button type="submit" class="btn-danger">确认删除</button>
+        </div>
+    </form>
+</dialog>
 
-    async function initUserWindows() {
-        currentUserId = document.getElementById('userIdInput').value.trim() || 'userA';
-        const existing = await api(`/api/agent/sessions?userId=${encodeURIComponent(currentUserId)}`);
-        if (existing.length === 0) {
-            await api('/api/agent/sessions', {
-                method: 'POST',
-                body: JSON.stringify({userId: currentUserId, sessionId: 'window-1', title: '窗口1：查天气记待办'})
-            });
-            await api('/api/agent/sessions', {
-                method: 'POST',
-                body: JSON.stringify({userId: currentUserId, sessionId: 'window-2', title: '窗口2：写周报记待办'})
-            });
-        }
-        await refreshSessions();
-        await selectSession('window-1');
-    }
+<!-- Native Dialog: Theme & Runtime Settings -->
+<dialog id="settingsDialog" closedby="any" aria-labelledby="settingsDialogTitle">
+    <form method="dialog" class="dialog-form" id="settingsForm">
+        <h1 id="settingsDialogTitle">工作台与运行时设置</h1>
 
-    async function createNewWindow() {
-        const id = 'win-' + Math.random().toString(36).substring(2, 7);
-        await api('/api/agent/sessions', {
-            method: 'POST',
-            body: JSON.stringify({userId: currentUserId, sessionId: id, title: '新窗口 ' + id})
-        });
-        await refreshSessions();
-        await selectSession(id);
-    }
+        <fieldset class="field">
+            <legend>外观主题</legend>
+            <div class="segmented-control" role="radiogroup" aria-label="外观主题选择">
+                <label class="segment-option">
+                    <input type="radio" name="colorScheme" value="light dark">
+                    <span>跟随系统</span>
+                </label>
+                <label class="segment-option">
+                    <input type="radio" name="colorScheme" value="light">
+                    <span>浅色</span>
+                </label>
+                <label class="segment-option">
+                    <input type="radio" name="colorScheme" value="dark">
+                    <span>深色</span>
+                </label>
+            </div>
+        </fieldset>
 
-    async function refreshSessions() {
-        const list = await api(`/api/agent/sessions?userId=${encodeURIComponent(currentUserId)}`);
-        const el = document.getElementById('sessionList');
-        el.innerHTML = '';
-        list.forEach(s => {
-            const div = document.createElement('div');
-            div.className = 'session-item' + (s.sessionId === currentSessionId ? ' active' : '');
-            div.onclick = () => selectSession(s.sessionId);
-            div.innerHTML = `<div class="title">${escapeHtml(s.title)}</div>
-                <div class="meta">ID: ${escapeHtml(s.sessionId)} | 轮次: ${s.turnCount} | 记忆: ${s.memoryCount}</div>`;
-            el.appendChild(div);
-        });
-    }
+        <div class="field">
+            <label for="providerSelect">LLM 提供方模式</label>
+            <select id="providerSelect">
+                <option value="auto">auto（有 Key 走真实模型，无 Key 走本地 Mock）</option>
+                <option value="mock">mock（始终使用内置规则演示引擎）</option>
+                <option value="openai">openai（强制使用 OpenAI 兼容接口）</option>
+            </select>
+        </div>
 
-    async function selectSession(sessionId) {
-        currentSessionId = sessionId;
-        await refreshSessions();
-        const detail = await api(`/api/agent/sessions/${encodeURIComponent(sessionId)}?userId=${encodeURIComponent(currentUserId)}`);
-        document.getElementById('activeWindowTitle').textContent = detail.title;
-        document.getElementById('activeSessionId').textContent = `${detail.userId} / ${detail.sessionId}`;
-        renderMessages(detail.turns);
-        renderDetail(detail);
-        const traces = await api(`/api/agent/sessions/${encodeURIComponent(sessionId)}/traces?userId=${encodeURIComponent(currentUserId)}`);
-        if (traces.length > 0) {
-            renderTrace(traces[traces.length - 1]);
-        } else {
-            document.getElementById('traceView').textContent = '暂无执行记录';
-        }
-    }
+        <div class="field">
+            <label for="baseUrlInput">API Base URL</label>
+            <input type="url" id="baseUrlInput" placeholder="https://api.openai.com/v1">
+        </div>
 
-    function renderMessages(turns) {
-        const el = document.getElementById('messages');
-        el.innerHTML = '';
-        if (!turns || turns.length === 0) {
-            el.innerHTML = '<div style="color:#94a3b8;font-size:13px;">当前窗口尚无消息，这是一个完全独立的 Session。</div>';
-            return;
-        }
-        turns.forEach(t => {
-            const u = document.createElement('div');
-            u.className = 'msg user';
-            u.textContent = t.userInput;
-            el.appendChild(u);
+        <div class="field">
+            <label for="modelInput">模型名称</label>
+            <input type="text" id="modelInput" placeholder="gpt-4o-mini">
+        </div>
 
-            const a = document.createElement('div');
-            a.className = 'msg assistant';
-            let html = '';
-            if (t.toolDigests && t.toolDigests.length > 0) {
-                const summary = t.toolDigests.map(d => `${d.toolName}: ${d.resultSummary}`).join(' | ');
-                html += `<div class="digest">工具执行: ${escapeHtml(summary)}</div>`;
-            }
-            html += escapeHtml(t.assistantAnswer);
-            a.innerHTML = html;
-            el.appendChild(a);
-        });
-        el.scrollTop = el.scrollHeight;
-    }
+        <div class="field">
+            <label for="apiKeyInput">临时 API Key（仅存当前进程内存，不落盘不回显）</label>
+            <input type="password" id="apiKeyInput" placeholder="留空表示保持当前配置" autocomplete="off">
+            <label class="checkbox-inline">
+                <input type="checkbox" id="clearApiKeyCheckbox">
+                <span>清空当前内存中的 API Key 并切回零密钥状态</span>
+            </label>
+        </div>
 
-    function renderDetail(detail) {
-        const todoEl = document.getElementById('todoList');
-        if (!detail.todos || detail.todos.length === 0) {
-            todoEl.textContent = '当前窗口暂无待办';
-        } else {
-            todoEl.innerHTML = detail.todos.map(t =>
-                `<div>• [${escapeHtml(t.id)}] ${escapeHtml(t.title)} (${t.completed ? '已完成' : '未完成'})</div>`
-            ).join('');
-        }
-        const memEl = document.getElementById('memoryList');
-        if (!detail.memories || detail.memories.length === 0) {
-            memEl.textContent = '暂无记忆';
-        } else {
-            memEl.textContent = detail.memories.map(m =>
-                `[${m.type}|${m.key}] (imp=${m.importance}, hits=${m.accessCount})\n  ${m.content}`
-            ).join('\n');
-        }
-        if (detail.compressedSummary) {
-            document.getElementById('contextStats').textContent =
-                `已压缩至第 ${detail.compressedUpToTurnIndex} 轮\n[历史摘要]\n${detail.compressedSummary}`;
-        }
-    }
+        <div class="field-row">
+            <div class="field">
+                <label for="maxIterationsInput">最大 Loop 轮次</label>
+                <input type="number" id="maxIterationsInput" min="1" max="20" value="8">
+            </div>
+            <div class="field">
+                <label for="maxRecentTurnsInput">压缩前保留轮次</label>
+                <input type="number" id="maxRecentTurnsInput" min="1" max="50" value="6">
+            </div>
+        </div>
 
-    function renderTrace(trace) {
-        if (!trace) return;
-        if (trace.contextStats) {
-            document.getElementById('contextStats').textContent = JSON.stringify(trace.contextStats, null, 2);
-        }
-        const el = document.getElementById('traceView');
-        el.innerHTML = `<div style="margin-bottom:8px;color:#94a3b8;">traceId: ${escapeHtml(trace.traceId)} | 终止: ${trace.terminationReason} | 耗时: ${trace.totalDurationMs}ms</div>`
-            + trace.steps.map(s => `<div class="trace-step ${s.toolSuccess === false || s.errorMessage ? 'error' : ''}">
-                <strong>Step ${s.stepIndex} [${escapeHtml(s.phase)}]</strong> ${s.toolName ? 'tool=' + escapeHtml(s.toolName) : ''}
-                ${s.thought ? `<pre>Thought: ${escapeHtml(s.thought)}</pre>` : ''}
-                ${s.toolArguments ? `<pre>Args: ${escapeHtml(JSON.stringify(s.toolArguments))}</pre>` : ''}
-                ${s.toolResult ? `<pre>Result: ${escapeHtml(s.toolResult)}</pre>` : ''}
-                ${s.errorMessage ? `<pre>Error: ${escapeHtml(s.errorMessage)}</pre>` : ''}
-            </div>`).join('');
-    }
+        <div class="dialog-actions">
+            <button type="button" class="btn-secondary" data-dialog-cancel>关闭</button>
+            <button type="submit" class="btn-primary">应用设置</button>
+        </div>
+    </form>
+</dialog>
 
-    function fillAndSend(text) {
-        document.getElementById('messageInput').value = text;
-        sendMessage();
-    }
+<div class="toast-region" id="toastRegion" role="status" aria-live="polite"></div>
 
-    async function sendMessage() {
-        const input = document.getElementById('messageInput');
-        const msg = input.value.trim();
-        if (!msg) return;
-        input.value = '';
-        try {
-            const resp = await api('/api/agent/chat', {
-                method: 'POST',
-                body: JSON.stringify({userId: currentUserId, sessionId: currentSessionId, message: msg})
-            });
-            await selectSession(currentSessionId);
-            renderTrace(resp.trace);
-        } catch (e) {
-            alert('请求失败: ' + e.message);
-        }
-    }
-
-    function escapeHtml(str) {
-        if (str === null || str === undefined) return '';
-        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    loadHealth();
-    initUserWindows();
-</script>
+<script type="module" src="/js/app.js"></script>
 </body>
 </html>

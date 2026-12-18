@@ -35,7 +35,7 @@ public class ReadDocsTool implements AgentTool {
                                     .build(),
                             "docId", ParameterProperty.builder()
                                     .type("string")
-                                    .description("文档ID，如 weekly-report-guide, paicoding-architecture, agent-design-spec, oncall-sop")
+                                    .description("文档ID，如 weekly-report-guide, system-architecture, agent-design-spec, oncall-sop")
                                     .build()
                     )))
                     .required(List.of("action"))
@@ -53,11 +53,11 @@ public class ReadDocsTool implements AgentTool {
                         "2. 结构要求：本周核心交付（附指标/PR链接）、关键风险与阻塞项、下周计划。\n" +
                         "3. 写作原则：结论先行，数据量化，避免流水账。"
         ));
-        map.put("paicoding-architecture", new DocEntry(
-                "paicoding-architecture",
-                "PaiCoding 技术派系统架构说明",
-                "模块划分：paicoding-api（VO/DTO/枚举/异常）、paicoding-core（工具类/MDC/缓存）、" +
-                        "paicoding-service（业务与AI对话门面 ChatFacade）、paicoding-web（RestController 与全局异常）。"
+        map.put("system-architecture", new DocEntry(
+                "system-architecture",
+                "自研 Agent 四层系统架构说明",
+                "模块划分：api（VO/DTO/枚举/异常）、core（AgentLoop/解析器/上下文压缩/Memory/MDC）、" +
+                        "service（会话管理/工具实现/业务门面 AgentFacade）、web（RestController、CORS 与全局异常处理）。"
         ));
         map.put("agent-design-spec", new DocEntry(
                 "agent-design-spec",

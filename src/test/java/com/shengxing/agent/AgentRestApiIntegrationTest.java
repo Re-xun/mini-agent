@@ -132,4 +132,71 @@ class AgentRestApiIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status.code").value(200_403_001));
     }
+
+    @Test
+    void shouldServeWebUiAndSupportRuntimeConfigTodosAndManualCompression() throws Exception {
+        // 1. Verify root / forwards to static index.html
+        MvcResult indexRes = mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(indexRes.getResponse().getContentAsString()).contains("Shengxing Agent");
+
+        // 2. Verify GET /api/agent/config never exposes raw apiKey
+        MvcResult cfgRes = mockMvc.perform(get("/api/agent/config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.apiKeyConfigured").value(false))
+                .andExpect(jsonPath("$.result.maxIterations").value(8))
+                .andReturn();
+        assertThat(cfgRes.getResponse().getContentAsString()).doesNotContain("\"apiKey\":");
+
+        // 3. Update runtime maxIterations and restore
+        mockMvc.perform(post("/api/agent/config/runtime")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JsonUtil.toStr(Map.of("maxIterations", 10))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.maxIterations").value(10));
+
+        mockMvc.perform(post("/api/agent/config/runtime")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JsonUtil.toStr(Map.of("maxIterations", 8))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.maxIterations").value(8));
+
+        // 4. Create session, run 2 turns, toggle & delete todo, and manually compress
+        mockMvc.perform(post("/api/agent/sessions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JsonUtil.toStr(Map.of("userId", "webUser", "sessionId", "web-win", "title", "Web Test"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/agent/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JsonUtil.toStr(Map.of(
+                                "userId", "webUser",
+                                "sessionId", "web-win",
+                                "message", "查一下北京明天天气，并帮我记一个带伞待办"
+                        ))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/agent/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JsonUtil.toStr(Map.of(
+                                "userId", "webUser",
+                                "sessionId", "web-win",
+                                "message", "计算 2 * 39.5"
+                        ))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/agent/sessions/web-win/todos/T1/toggle").param("userId", "webUser"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.completed").value(true));
+
+        mockMvc.perform(post("/api/agent/sessions/web-win/compress").param("userId", "webUser"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.compressedUpToTurnIndex").value(1))
+                .andExpect(jsonPath("$.result.compressedSummary").isNotEmpty());
+
+        mockMvc.perform(delete("/api/agent/sessions/web-win/todos/T1").param("userId", "webUser"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value(true));
+    }
 }

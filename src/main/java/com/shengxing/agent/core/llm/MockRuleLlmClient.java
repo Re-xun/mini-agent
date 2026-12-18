@@ -252,8 +252,8 @@ public class MockRuleLlmClient implements LlmClient {
         if (containsAny(text, "周报", "report")) {
             return "weekly-report-guide";
         }
-        if (containsAny(text, "paicoding", "架构")) {
-            return "paicoding-architecture";
+        if (containsAny(text, "架构", "architecture")) {
+            return "system-architecture";
         }
         if (containsAny(text, "值班", "oncall", "sop")) {
             return "oncall-sop";

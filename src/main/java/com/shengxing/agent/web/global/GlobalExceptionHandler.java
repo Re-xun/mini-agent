@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Global REST exception handler aligned with PaiCoding's GlobalExceptionHandler + ResVo pattern.
+ * Global REST exception handler mapping domain and validation errors to ResVo.
  */
 @Slf4j
 @RestControllerAdvice

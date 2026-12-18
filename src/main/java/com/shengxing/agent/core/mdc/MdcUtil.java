@@ -5,7 +5,7 @@ import org.slf4j.MDC;
 import java.util.UUID;
 
 /**
- * Request & Agent Turn MDC context helper (inspired by PaiCoding's MdcUtil).
+ * Request & Agent Turn MDC context helper for traceId propagation.
  */
 public final class MdcUtil {
 

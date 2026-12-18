@@ -10,7 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Jackson JSON utility modeled after PaiCoding's JsonUtil.
+ * Lightweight Jackson JSON utility.
  */
 public final class JsonUtil {
 

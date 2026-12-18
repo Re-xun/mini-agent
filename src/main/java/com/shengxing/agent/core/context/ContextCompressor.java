@@ -28,6 +28,14 @@ public class ContextCompressor {
     }
 
     public boolean compressIfNeeded(AgentSession session, LlmClient optionalLlmClient) {
+        return compress(session, optionalLlmClient, false);
+    }
+
+    public boolean forceCompress(AgentSession session, LlmClient optionalLlmClient) {
+        return compress(session, optionalLlmClient, true);
+    }
+
+    private boolean compress(AgentSession session, LlmClient optionalLlmClient, boolean force) {
         if (session == null || session.getTurns() == null) {
             return false;
         }
@@ -36,6 +44,9 @@ public class ContextCompressor {
         int compressedUpTo = Math.max(0, Math.min(session.getCompressedUpToTurnIndex(), totalTurns));
         int uncompressedCount = totalTurns - compressedUpTo;
         int keepRecent = Math.max(1, conf.getKeepRecentTurnsAfterCompression());
+        if (force && uncompressedCount <= keepRecent && uncompressedCount > 1) {
+            keepRecent = 1;
+        }
 
         if (uncompressedCount <= keepRecent) {
             return false;
@@ -46,7 +57,7 @@ public class ContextCompressor {
 
         boolean exceedsTurnThreshold = uncompressedCount > conf.getMaxRecentTurns();
         boolean exceedsCharThreshold = estimatedChars > triggerChars;
-        if (!exceedsTurnThreshold && !exceedsCharThreshold) {
+        if (!force && !exceedsTurnThreshold && !exceedsCharThreshold) {
             return false;
         }
 

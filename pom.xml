@@ -15,7 +15,7 @@
     <artifactId>shengxing-agent</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <name>shengxing-agent</name>
-    <description>From-scratch Java Agent Runtime inspired by PaiCoding architecture</description>
+    <description>From-scratch Java Agent Runtime with layered architecture and zero agent framework dependencies</description>
 
     <properties>
         <java.version>17</java.version>

@@ -6,6 +6,7 @@ import com.shengxing.agent.api.model.vo.ResVo;
 import com.shengxing.agent.api.model.vo.SessionDetailVo;
 import com.shengxing.agent.api.model.vo.SessionSummaryVo;
 import com.shengxing.agent.service.SessionService;
+import com.shengxing.agent.service.tool.TodoItem;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -65,5 +66,25 @@ public class AgentSessionController {
     public ResVo<Boolean> deleteSession(@PathVariable("sessionId") String sessionId,
                                         @RequestParam("userId") String userId) {
         return ResVo.ok(sessionService.deleteSession(userId, sessionId));
+    }
+
+    @PostMapping("/{sessionId}/todos/{todoId}/toggle")
+    public ResVo<TodoItem> toggleTodo(@PathVariable("sessionId") String sessionId,
+                                      @PathVariable("todoId") String todoId,
+                                      @RequestParam("userId") String userId) {
+        return ResVo.ok(sessionService.toggleTodo(userId, sessionId, todoId));
+    }
+
+    @DeleteMapping("/{sessionId}/todos/{todoId}")
+    public ResVo<Boolean> deleteTodo(@PathVariable("sessionId") String sessionId,
+                                     @PathVariable("todoId") String todoId,
+                                     @RequestParam("userId") String userId) {
+        return ResVo.ok(sessionService.deleteTodo(userId, sessionId, todoId));
+    }
+
+    @PostMapping("/{sessionId}/compress")
+    public ResVo<SessionDetailVo> compressSession(@PathVariable("sessionId") String sessionId,
+                                                  @RequestParam("userId") String userId) {
+        return ResVo.ok(sessionService.compressSessionNow(userId, sessionId));
     }
 }

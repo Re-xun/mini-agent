@@ -1,8 +1,10 @@
 package com.shengxing.agent.web.rest;
 
 import com.shengxing.agent.api.model.dto.AgentChatRequest;
+import com.shengxing.agent.api.model.dto.RuntimeConfigUpdateRequest;
 import com.shengxing.agent.api.model.vo.AgentChatResponse;
 import com.shengxing.agent.api.model.vo.ResVo;
+import com.shengxing.agent.api.model.vo.RuntimeConfigVo;
 import com.shengxing.agent.api.model.vo.ToolDefinitionVo;
 import com.shengxing.agent.core.trace.AgentTrace;
 import com.shengxing.agent.service.AgentFacade;
@@ -54,5 +56,15 @@ public class AgentChatController {
     @GetMapping("/health")
     public ResVo<Map<String, Object>> health() {
         return ResVo.ok(agentFacade.healthInfo());
+    }
+
+    @GetMapping("/config")
+    public ResVo<RuntimeConfigVo> getRuntimeConfig() {
+        return ResVo.ok(agentFacade.getRuntimeConfig());
+    }
+
+    @PostMapping("/config/runtime")
+    public ResVo<RuntimeConfigVo> updateRuntimeConfig(@RequestBody RuntimeConfigUpdateRequest request) {
+        return ResVo.ok(agentFacade.updateRuntimeConfig(request));
     }
 }
